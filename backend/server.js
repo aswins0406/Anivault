@@ -18,7 +18,11 @@ const PORT = process.env.PORT || 10000;
 // =========================
 app.use(
   cors({
-    origin: "https://anivault-beta.vercel.app",
+    origin: [
+      "https://anivault-beta.vercel.app",
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+    ],
     methods: ["GET", "POST", "OPTIONS"],
   })
 );

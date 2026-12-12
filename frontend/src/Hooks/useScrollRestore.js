@@ -1,26 +1,41 @@
-import { useEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
-function useScrollRestore() {
+function useScrollRestore(ready = true) {
   const location = useLocation();
+  const restoredKey = useRef(null);
 
-  useEffect(() => {
-    const savedPosition = sessionStorage.getItem(location.pathname);
+  useLayoutEffect(() => {
+    if (!ready) return;
 
-    if (savedPosition) {
-      window.scrollTo({
-        top: Number(savedPosition),
-        behavior: "instant",
-      });
+    const key = `scroll:${location.key}`;
+
+    if (restoredKey.current !== key) {
+      const savedPosition = sessionStorage.getItem(key);
+
+      if (savedPosition !== null) {
+        window.scrollTo({
+          top: Number(savedPosition),
+          left: 0,
+          behavior: "instant",
+        });
+      }
+
+      restoredKey.current = key;
     }
 
+    function savePosition() {
+      sessionStorage.setItem(key, String(window.scrollY));
+    }
+
+    window.addEventListener("scroll", savePosition, {
+      passive: true,
+    });
+
     return () => {
-      sessionStorage.setItem(
-        location.pathname,
-        window.scrollY
-      );
+      window.removeEventListener("scroll", savePosition);
     };
-  }, [location.pathname]);
+  }, [location.key, ready]);
 }
 
 export default useScrollRestore;

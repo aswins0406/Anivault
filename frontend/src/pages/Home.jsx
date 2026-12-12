@@ -2,9 +2,11 @@ import {
   useState,
   useEffect,
   useRef,
+  useLayoutEffect,
+  useCallback,
 } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import AnimeCard from "../components/AnimeCard";
 
@@ -17,48 +19,58 @@ import {
 import { getWatchlist } from "../services/watchlist";
 import { getCompletedAnime } from "../services/completed";
 
+import useScrollRestore from "../Hooks/useScrollRestore";
+
+const homeCache = new Map();
+
 function Home() {
+  const location = useLocation();
+  const [cached] = useState(() => homeCache.get(location.key));
+  const loadedPage = useRef(cached?.page ?? 0);
+  const loadedSearch = useRef(cached?.searchReady ? `${cached.search.trim()}|${cached.searchPage}` : null);
+  const [pageLoading, setPageLoading] = useState(false);
+  const [trendingReady, setTrendingReady] = useState(cached?.trendingReady ?? false);
   // =========================
   // STATES
   // =========================
 
-  const [animeList, setAnimeList] = useState([]);
-  const [trendingAnime, setTrendingAnime] = useState([]);
+  const [animeList, setAnimeList] = useState(cached?.animeList ?? []);
+  const [trendingAnime, setTrendingAnime] = useState(cached?.trendingAnime ?? []);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cached?.page);
 
   // =========================
   // NORMAL HOME PAGINATION
   // =========================
 
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
+  const [page, setPage] = useState(cached?.page || 1);
+  const [hasMore, setHasMore] = useState(cached?.hasMore ?? true);
 
   // =========================
   // SEARCH
   // =========================
 
-  const [search, setSearch] = useState("");
-  const [searchResults, setSearchResults] = useState([]);
+  const [search, setSearch] = useState(cached?.search ?? "");
+  const [searchResults, setSearchResults] = useState(cached?.searchResults ?? []);
 
   const [searchLoading, setSearchLoading] =
-    useState(false);
+    useState(Boolean(cached?.search && !cached?.searchReady));
 
   const [searchPage, setSearchPage] =
-    useState(1);
+    useState(cached?.searchPage ?? 1);
 
   const [searchHasNext, setSearchHasNext] =
-    useState(false);
+    useState(cached?.searchHasNext ?? false);
 
   // =========================
   // FILTER / SORT
   // =========================
 
   const [selectedGenre, setSelectedGenre] =
-    useState("All");
+    useState(cached?.selectedGenre ?? "All");
 
-  const [sortBy, setSortBy] =
-    useState("default");
+  const [sortBy] =
+    useState(cached?.sortBy ?? "default");
 
   // =========================
   // DASHBOARD
@@ -75,312 +87,115 @@ function Home() {
   // =========================
 
   const observer = useRef(null);
-  const searchTimer = useRef(null);
+  const pendingSearchScroll = useRef(false);
+
 
 
   // =========================
   // LOAD TOP ANIME
   // =========================
 
-  async function loadAnime(pageNumber) {
-    try {
-      const response =
-        await getTopAnime(pageNumber);
-
-      const newAnime =
-        response?.data || [];
-
-      if (pageNumber === 1) {
-        setAnimeList(newAnime);
-      } else {
-        setAnimeList((prev) => {
-          const existingIds =
-            new Set(
-              prev.map(
-                (anime) =>
-                  anime.mal_id
-              )
-            );
-
-          const uniqueAnime =
-            newAnime.filter(
-              (anime) =>
-                !existingIds.has(
-                  anime.mal_id
-                )
-            );
-
-          return [
-            ...prev,
-            ...uniqueAnime,
-          ];
-        });
-      }
-
-      setHasMore(
-        response?.pagination
-          ?.has_next_page ?? false
-      );
-
-    } catch (error) {
-      console.error(
-        "Top Anime Error:",
-        error
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-
-  // =========================
-  // LOAD TRENDING
-  // =========================
-
-  async function loadTrendingAnime() {
-    try {
-      const response =
-        await getTrendingAnime();
-
-      setTrendingAnime(
-        response?.data?.slice(0, 6) ||
-          []
-      );
-
-    } catch (error) {
-      console.error(
-        "Trending Error:",
-        error
-      );
-
-      setTrendingAnime([]);
-    }
-  }
-
-
-  // =========================
-  // LOAD HOME DATA
-  // =========================
-
   useEffect(() => {
-    async function loadData() {
+    if (loadedPage.current === page) return;
+    let active = true;
+    setPageLoading(true);
+    getTopAnime(page).then((response) => {
+      if (!active) return;
+      const items = response?.data || [];
 
-      await loadAnime(page);
-
-      // Load trending only once
-      if (page === 1) {
-        await loadTrendingAnime();
+      setAnimeList(prev => page === 1 ? items : [...new Map([...prev, ...items].map(anime => [anime.mal_id, anime])).values()]);
+      setHasMore(response?.pagination?.has_next_page ?? false);
+      loadedPage.current = page;
+    }).catch(error => {
+      if (active) {
+        console.error("Top Anime Error:", error);
+        setHasMore(false);
       }
-
-      setWatchlistCount(
-        getWatchlist().length
-      );
-
-      setCompletedCount(
-        getCompletedAnime().length
-      );
-    }
-
-    loadData();
-
+    }).finally(() => {
+      if (active) {
+        setLoading(false);
+        setPageLoading(false);
+      }
+    });
+    return () => { active = false; };
   }, [page]);
 
-
-  // =========================
-  // SEARCH API
-  // =========================
+  useEffect(() => {
+    if (trendingReady) return;
+    let active = true;
+    getTrendingAnime().then(response => {
+      if (active) setTrendingAnime(response?.data?.slice(0, 6) || []);
+    }).catch(error => console.error("Trending Error:", error)).finally(() => {
+      if (active) setTrendingReady(true);
+    });
+    return () => { active = false; };
+  }, [trendingReady]);
 
   useEffect(() => {
+    setWatchlistCount(getWatchlist().length);
+    setCompletedCount(getCompletedAnime().length);
+  }, []);
 
-    const query =
-      search.trim();
-
-
-    // =========================
-    // EMPTY SEARCH
-    // =========================
-
+  useEffect(() => {
+    const query = search.trim();
+    const key = `${query}|${searchPage}`;
     if (!query) {
-
       setSearchResults([]);
-
-      setSearchPage(1);
-
       setSearchHasNext(false);
-
       setSearchLoading(false);
-
-      if (searchTimer.current) {
-        clearTimeout(
-          searchTimer.current
-        );
-      }
-
+      loadedSearch.current = null;
       return;
     }
-
-
-    // =========================
-    // RESET SEARCH PAGE
-    // =========================
-
-    setSearchPage(1);
-
-
-    // =========================
-    // CLEAR OLD TIMER
-    // =========================
-
-    if (searchTimer.current) {
-      clearTimeout(
-        searchTimer.current
-      );
-    }
-
-
-    // =========================
-    // SEARCH AFTER DELAY
-    // =========================
-
-    searchTimer.current =
-      setTimeout(async () => {
-
-        try {
-
-          setSearchLoading(true);
-
-
-          const response =
-            await searchAnime(
-              query,
-              1
-            );
-
-
-          const results = response?.data || [];
-          setSearchResults(
-            results
-          );
-
-
-          setSearchHasNext(
-            response?.pagination?.has_next_page ?? false
-          );
-
-
-        } catch (error) {
-
-          console.error(
-            "Search Error:",
-            error
-          );
-
-          setSearchResults([]);
-
-          setSearchHasNext(false);
-
-        } finally {
-
-          setSearchLoading(false);
-
-        }
-
-      }, 700);
-
-
-    // =========================
-    // CLEANUP
-    // =========================
-
-    return () => {
-
-      if (searchTimer.current) {
-        clearTimeout(
-          searchTimer.current
-        );
-      }
-
-    };
-
-  }, [search]);
-
-
-  // =========================
-  // SEARCH PAGE CHANGE
-  // =========================
-
-  useEffect(() => {
-
-    const query =
-      search.trim();
-
-    if (!query) {
+    if (loadedSearch.current === key) {
+      setSearchLoading(false);
       return;
     }
-
-    // Don't search page 1 again
-    if (searchPage === 1) {
-      return;
-    }
-
-
-    async function loadSearchPage() {
-
+    let active = true;
+    setSearchLoading(true);
+    const timer = setTimeout(async () => {
       try {
-
-        setSearchLoading(true);
-
-
-        const response =
-          await searchAnime(
-            query,
-            searchPage
-          );
-
-
-        const results = response?.data || [];
-
-setSearchResults(results);
-
-setSearchHasNext(
-          response?.pagination?.has_next_page ?? false
-        );
-
-
-        // Scroll to results
-        setTimeout(() => {
-          document
-            .getElementById(
-              "anime-list"
-            )
-            ?.scrollIntoView({
-              behavior: "smooth",
-              block: "start",
-            });
-        }, 100);
-
-
+        const response = await searchAnime(query, searchPage);
+        if (!active) return;
+        setSearchResults(response?.data || []);
+        setSearchHasNext(response?.pagination?.has_next_page ?? false);
+        loadedSearch.current = key;
       } catch (error) {
-
-        console.error(
-          "Search Page Error:",
-          error
-        );
-
-        setSearchResults([]);
-
+        if (active) {
+          console.error("Search Error:", error);
+          setSearchResults([]);
+          setSearchHasNext(false);
+        }
       } finally {
-
-        setSearchLoading(false);
-
+        if (active) setSearchLoading(false);
       }
+    }, searchPage === 1 ? 700 : 0);
+    return () => { active = false; clearTimeout(timer); };
+  }, [search, searchPage]);
 
-    }
+  const searchReady = !search.trim() || loadedSearch.current === `${search.trim()}|${searchPage}`;
+  useLayoutEffect(() => {
+    homeCache.set(location.key, {
+      animeList, trendingAnime, trendingReady, page: loadedPage.current,
+      hasMore, search, searchResults, searchPage, searchHasNext,
+      selectedGenre, sortBy, searchReady
+    });
+    if (homeCache.size > 20) homeCache.delete(homeCache.keys().next().value);
+  });
 
-    loadSearchPage();
+  useScrollRestore(!loading && trendingReady && !searchLoading && searchReady);
 
-  }, [searchPage]);
+  useLayoutEffect(() => {
+    if (!pendingSearchScroll.current) return;
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (!searchLoading && searchReady) pendingSearchScroll.current = false;
+  }, [search, searchPage, searchLoading, searchReady]);
 
+  function handleSearchChange(value) {
+    pendingSearchScroll.current = true;
+    setSearch(value);
+    setSearchPage(1);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }
 
   // =========================
   // GENRE FILTER
@@ -503,53 +318,17 @@ setSearchHasNext(
   // INFINITE SCROLL
   // =========================
 
-  const lastAnimeRef =
-    (node) => {
-
-      if (
-        loading ||
-        isSearching
-      ) {
-        return;
+  const lastAnimeRef = useCallback((node) => {
+    observer.current?.disconnect();
+    if (!node || loading || pageLoading || isSearching || !hasMore || loadedPage.current !== page) return;
+    observer.current = new IntersectionObserver(entries => {
+      if (entries[0]?.isIntersecting) {
+        observer.current?.disconnect();
+        setPage(prev => prev + 1);
       }
-
-
-      if (observer.current) {
-        observer.current.disconnect();
-      }
-
-
-      observer.current =
-        new IntersectionObserver(
-          (entries) => {
-
-            if (
-              entries[0]
-                .isIntersecting &&
-              hasMore
-            ) {
-
-              setPage(
-                (prev) =>
-                  prev + 1
-              );
-
-            }
-
-          }
-        );
-
-
-      if (node) {
-
-        observer.current.observe(
-          node
-        );
-
-      }
-
-    };
-
+    });
+    observer.current.observe(node);
+  }, [loading, pageLoading, isSearching, hasMore, page]);
 
   // =========================
   // SEARCH PREVIOUS
@@ -564,6 +343,7 @@ setSearchHasNext(
       return;
     }
 
+    pendingSearchScroll.current = true;
     setSearchPage(
       (prev) =>
         prev - 1
@@ -585,6 +365,7 @@ setSearchHasNext(
       return;
     }
 
+    pendingSearchScroll.current = true;
     setSearchPage(
       (prev) =>
         prev + 1
@@ -874,18 +655,34 @@ function handleExplore() {
         }`}
       >
 
-        <input
-          id="anime-search"
-          type="text"
-          placeholder="🔍 Search Anime..."
-          value={search}
-          onChange={(e) =>
-            setSearch(
-              e.target.value
-            )
-          }
-          className="w-full max-w-xl px-5 py-4 rounded-xl bg-gray-900 border border-gray-700 outline-none focus:border-blue-500"
-        />
+        <div className="relative w-full max-w-xl">
+          <input
+            id="anime-search"
+            type="text"
+            placeholder="🔍 Search Anime..."
+            value={search}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            className="w-full pl-5 pr-14 py-4 rounded-xl bg-gray-900 border border-gray-700 outline-none focus:border-blue-500"
+          />
+          {search && (
+            <button
+              type="button"
+              aria-label="Clear search"
+             onClick={() => {
+  handleSearchChange("");
+  requestAnimationFrame(() => {
+    document.getElementById("anime-search")?.scrollIntoView({
+      behavior: "instant",
+      block: "center",
+    });
+  });
+}}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xl"
+            >
+              ✕
+            </button>
+          )}
+        </div>
 
       </div>
 
