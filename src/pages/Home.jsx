@@ -29,7 +29,7 @@ function Home() {
   const [searchLoading, setSearchLoading] = useState(false);
 
   const [selectedGenre, setSelectedGenre] = useState("All");
-  const [sortBy, setSortBy] = useState("default");
+  const [sortBy,] = useState("default");
 
   const [watchlistCount, setWatchlistCount] = useState(0);
   const [completedCount, setCompletedCount] = useState(0);

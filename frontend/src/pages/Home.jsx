@@ -27,8 +27,8 @@ function Home() {
   const location = useLocation();
   const [cached] = useState(() => homeCache.get(location.key));
   const loadedPage = useRef(cached?.page ?? 0);
-  const loadedSearch = useRef(cached?.searchReady ? `${cached.search.trim()}|${cached.searchPage}` : null);
-  const [pageLoading, setPageLoading] = useState(false);
+  const [loadedSearch, setLoadedSearch] = useState(() => cached?.searchReady ? `${cached.search.trim()}|${cached.searchPage}` : null);
+  const [pageLoading, setPageLoading] = useState(!cached?.page);
   const [trendingReady, setTrendingReady] = useState(cached?.trendingReady ?? false);
   // =========================
   // STATES
@@ -54,7 +54,7 @@ function Home() {
   const [searchResults, setSearchResults] = useState(cached?.searchResults ?? []);
 
   const [searchLoading, setSearchLoading] =
-    useState(Boolean(cached?.search && !cached?.searchReady));
+    useState(Boolean(cached?.search?.trim() && !cached?.searchReady));
 
   const [searchPage, setSearchPage] =
     useState(cached?.searchPage ?? 1);
@@ -76,11 +76,11 @@ function Home() {
   // DASHBOARD
   // =========================
 
-  const [watchlistCount, setWatchlistCount] =
-    useState(0);
+  const [watchlistCount] =
+    useState(() => getWatchlist().length);
 
-  const [completedCount, setCompletedCount] =
-    useState(0);
+  const [completedCount] =
+    useState(() => getCompletedAnime().length);
 
   // =========================
   // REFS
@@ -98,7 +98,6 @@ function Home() {
   useEffect(() => {
     if (loadedPage.current === page) return;
     let active = true;
-    setPageLoading(true);
     getTopAnime(page).then((response) => {
       if (!active) return;
       const items = response?.data || [];
@@ -131,34 +130,18 @@ function Home() {
     return () => { active = false; };
   }, [trendingReady]);
 
-  useEffect(() => {
-    setWatchlistCount(getWatchlist().length);
-    setCompletedCount(getCompletedAnime().length);
-  }, []);
+  const query = search.trim();
+  const searchKey = `${query}|${searchPage}`;
 
   useEffect(() => {
-    const query = search.trim();
-    const key = `${query}|${searchPage}`;
-    if (!query) {
-      setSearchResults([]);
-      setSearchHasNext(false);
-      setSearchLoading(false);
-      loadedSearch.current = null;
-      return;
-    }
-    if (loadedSearch.current === key) {
-      setSearchLoading(false);
-      return;
-    }
+    if (!query || loadedSearch === searchKey) return;
     let active = true;
-    setSearchLoading(true);
     const timer = setTimeout(async () => {
       try {
         const response = await searchAnime(query, searchPage);
         if (!active) return;
         setSearchResults(response?.data || []);
         setSearchHasNext(response?.pagination?.has_next_page ?? false);
-        loadedSearch.current = key;
       } catch (error) {
         if (active) {
           console.error("Search Error:", error);
@@ -166,13 +149,16 @@ function Home() {
           setSearchHasNext(false);
         }
       } finally {
-        if (active) setSearchLoading(false);
+        if (active) {
+          setLoadedSearch(searchKey);
+          setSearchLoading(false);
+        }
       }
     }, searchPage === 1 ? 700 : 0);
     return () => { active = false; clearTimeout(timer); };
-  }, [search, searchPage]);
+  }, [query, searchPage, searchKey, loadedSearch]);
 
-  const searchReady = !search.trim() || loadedSearch.current === `${search.trim()}|${searchPage}`;
+  const searchReady = !query || loadedSearch === searchKey;
   useLayoutEffect(() => {
     homeCache.set(location.key, {
       animeList, trendingAnime, trendingReady, page: loadedPage.current,
@@ -191,7 +177,17 @@ function Home() {
   }, [search, searchPage, searchLoading, searchReady]);
 
   function handleSearchChange(value) {
-    pendingSearchScroll.current = true;
+    const nextQuery = value.trim();
+    const nextKey = `${nextQuery}|1`;
+    pendingSearchScroll.current = Boolean(nextQuery);
+    if (!nextQuery) {
+      setSearchResults([]);
+      setSearchHasNext(false);
+      setLoadedSearch(null);
+      setSearchLoading(false);
+    } else {
+      setSearchLoading(loadedSearch !== nextKey);
+    }
     setSearch(value);
     setSearchPage(1);
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -324,6 +320,7 @@ function Home() {
     observer.current = new IntersectionObserver(entries => {
       if (entries[0]?.isIntersecting) {
         observer.current?.disconnect();
+        setPageLoading(true);
         setPage(prev => prev + 1);
       }
     });
@@ -344,6 +341,7 @@ function Home() {
     }
 
     pendingSearchScroll.current = true;
+    setSearchLoading(true);
     setSearchPage(
       (prev) =>
         prev - 1
@@ -366,6 +364,7 @@ function Home() {
     }
 
     pendingSearchScroll.current = true;
+    setSearchLoading(true);
     setSearchPage(
       (prev) =>
         prev + 1
