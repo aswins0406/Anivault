@@ -66,10 +66,11 @@ async function fetchBackend(path) {
     return data;
   } catch (error) {
     if (error.name === "AbortError") {
-      throw new Error(
-        "Backend request timed out. Is port 10000 running?"
-      );
-    }
+  throw new Error(
+    "Backend request timed out. Is port 10000 running?",
+    { cause: error }
+  );
+}
 
     console.error("AniVault API error:", error);
     throw error;

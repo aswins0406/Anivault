@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/anime/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/watchlist",
+      "destination": "/index.html"
+    }
+  ]
+}
