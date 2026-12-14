@@ -7,6 +7,14 @@
     {
       "source": "/watchlist",
       "destination": "/index.html"
+    },
+    {
+      "source": "/completed",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/my-anime",
+      "destination": "/index.html"
     }
   ]
 }

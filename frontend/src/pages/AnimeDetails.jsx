@@ -131,10 +131,14 @@ function AnimeDetails() {
     const title =
       `${anime.title} - Anime Details, Rating & Episodes | AniVault`;
 
-    const description = anime.synopsis
-      ? anime.synopsis.replace(/\s+/g, " ").trim().slice(0, 155)
-      : `Explore ${anime.title} anime details, ratings, episodes, genres and more on AniVault.`;
+    const synopsis =
+  anime.synopsis?.replace(/\s+/g, " ").trim() ||
+  `Explore ${anime.title} anime details, ratings, episodes, genres and more on AniVault.`;
 
+const description =
+  synopsis.length > 155
+    ? synopsis.slice(0, 152).replace(/\s+\S*$/, "").trim() + "..."
+    : synopsis;
     const url =
       `https://anivault-beta.vercel.app/anime/${id}`;
 
