@@ -477,6 +477,29 @@ function handleExplore() {
 
       )}
 
+      {/* ABOUT ANIVAULT */}
+
+      {!isSearching && (
+        <section
+          id="about"
+          className="max-w-6xl mx-auto px-6 mt-12 text-center"
+        >
+          <h2 className="text-3xl md:text-4xl font-bold text-white">
+            About <span className="text-blue-500">AniVault</span>
+          </h2>
+
+          <p className="text-gray-400 text-base md:text-lg leading-8 mt-6 max-w-4xl mx-auto">
+            AniVault is an anime discovery and watchlist tracking
+            platform designed for anime fans. Discover trending
+            anime, explore top-rated titles, browse different
+            genres, and find your next favorite anime.
+            Manage your personal watchlist, track watched episodes,
+            record watch time, and organize your completed anime
+            in one place.
+          </p>
+        </section>
+      )}
+
 
       {/* =========================
           DASHBOARD
@@ -490,15 +513,13 @@ function handleExplore() {
 
             <div className="bg-gray-900 rounded-2xl p-6 text-center border border-pink-500">
 
-              <h2 className="text-4xl">
-                ❤️
-              </h2>
+             <div className="text-4xl" aria-hidden="true">
+  ❤️
+</div>
 
-              <h3 className="text-3xl font-bold mt-3">
-
-                {watchlistCount}
-
-              </h3>
+<p className="text-3xl font-bold mt-3">
+  {watchlistCount}
+</p>
 
               <p className="text-gray-400 mt-2">
 
@@ -511,15 +532,13 @@ function handleExplore() {
 
             <div className="bg-gray-900 rounded-2xl p-6 text-center border border-green-500">
 
-              <h2 className="text-4xl">
-                ✅
-              </h2>
+              <div className="text-4xl" aria-hidden="true">
+  ✅
+</div>
 
-              <h3 className="text-3xl font-bold mt-3">
-
-                {completedCount}
-
-              </h3>
+<p className="text-3xl font-bold mt-3">
+  {completedCount}
+</p>
 
               <p className="text-gray-400 mt-2">
 
@@ -650,6 +669,7 @@ function handleExplore() {
           <input
             id="anime-search"
             type="text"
+            aria-label="Search anime by title"
             placeholder="🔍 Search Anime..."
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
@@ -770,7 +790,11 @@ function handleExplore() {
         id="anime-list"
         className="max-w-7xl mx-auto px-6 py-16"
       >
-
+{!isSearching && (
+  <h2 className="text-4xl font-bold mb-8">
+    Explore Anime
+  </h2>
+)}
         {/* =========================
             NO RESULTS
         ========================= */}

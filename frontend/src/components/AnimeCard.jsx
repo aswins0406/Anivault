@@ -24,9 +24,9 @@ function AnimeCard(props) {
       />
 
       <div className="p-4">
-        <h2 className="text-lg font-bold text-white line-clamp-2 min-h-[52px]">
+        <h3 className="text-lg font-bold text-white line-clamp-2 min-h-[52px]">
           {props.title}
-        </h2>
+        </h3>
 
         <div className="flex justify-between mt-3 text-sm text-gray-400 gap-2">
           <span>
