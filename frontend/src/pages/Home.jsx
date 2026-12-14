@@ -430,32 +430,24 @@ function handleExplore() {
 
             <p className="text-blue-500 font-semibold text-lg tracking-widest">
 
-              TRACK • DISCOVER • WATCH
-
+              DISCOVER • TRACK • EXPLORE
             </p>
 
 
             <h1 className="text-5xl md:text-7xl font-extrabold mt-6">
-
-              Welcome to
-
-              <span className="text-blue-500">
-
-                {" "}AniVault
-
-              </span>
-
-            </h1>
+  Discover Anime with
+  <span className="text-blue-500">
+    {" "}AniVault
+  </span>
+</h1>
 
 
-            <p className="text-gray-400 text-lg mt-8 max-w-3xl mx-auto">
-
-              Discover thousands of anime,
-              build your personal watchlist,
-              track your journey, and explore
-              the anime world like never before.
-
-            </p>
+           <p className="text-gray-400 text-lg mt-8 max-w-3xl mx-auto">
+  AniVault is your anime discovery and tracking platform.
+  Explore trending and top-rated anime, discover new
+  recommendations, create your personal anime watchlist,
+  and track your episode progress and watch time.
+</p>
 
 
             <div className="flex justify-center gap-5 mt-10 flex-wrap">
