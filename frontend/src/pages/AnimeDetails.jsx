@@ -122,6 +122,89 @@ function AnimeDetails() {
   }, [id]);
 
   // =========================
+  // DYNAMIC ANIME SEO
+  // =========================
+
+  useEffect(() => {
+    if (loading || !anime?.title) return;
+
+    const title =
+      `${anime.title} - Anime Details, Rating & Episodes | AniVault`;
+
+    const description = anime.synopsis
+      ? anime.synopsis.replace(/\s+/g, " ").trim().slice(0, 155)
+      : `Explore ${anime.title} anime details, ratings, episodes, genres and more on AniVault.`;
+
+    const url =
+      `https://anivault-beta.vercel.app/anime/${id}`;
+
+    const image =
+      anime.images?.jpg?.large_image_url ||
+      anime.images?.jpg?.image_url ||
+      "https://anivault-beta.vercel.app/logo/anivault-logo.png";
+
+    const previousTitle = document.title;
+    document.title = title;
+
+    const tags = [
+      ['meta[name="description"]', "content", description],
+      ['link[rel="canonical"]', "href", url],
+      ['meta[property="og:title"]', "content", title],
+      ['meta[property="og:description"]', "content", description],
+      ['meta[property="og:url"]', "content", url],
+      ['meta[property="og:image"]', "content", image],
+    ];
+
+    const previousTags = tags.map(([selector, attribute, value]) => {
+      const element = document.querySelector(selector);
+      const previousValue = element?.getAttribute(attribute);
+
+      element?.setAttribute(attribute, value);
+
+      return { element, attribute, previousValue };
+    });
+
+    // Anime structured data
+    const schema = {
+      "@context": "https://schema.org",
+      "@type": anime.type === "Movie" ? "Movie" : "CreativeWork",
+      name: anime.title,
+      description: description,
+      url: url,
+      image: image,
+      genre: anime.genres?.map((genre) => genre.name) || [],
+      isPartOf: {
+        "@type": "WebSite",
+        "@id": "https://anivault-beta.vercel.app/#website",
+        name: "AniVault",
+        url: "https://anivault-beta.vercel.app/",
+      },
+    };
+
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.id = "anime-structured-data";
+    script.textContent = JSON.stringify(schema);
+
+    document.head.appendChild(script);
+
+    // Restore original SEO when leaving details page
+    return () => {
+      document.title = previousTitle;
+
+      previousTags.forEach(({ element, attribute, previousValue }) => {
+        if (previousValue != null) {
+          element?.setAttribute(attribute, previousValue);
+        } else {
+          element?.removeAttribute(attribute);
+        }
+      });
+
+      script.remove();
+    };
+  }, [anime, id, loading]);
+
+  // =========================
   // ADD TO WATCHLIST
   // =========================
 

@@ -1,8 +1,7 @@
 
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 function AnimeCard(props) {
-  const navigate = useNavigate();
   const location = useLocation();
 
   const handleAnimeClick = () => {
@@ -10,14 +9,13 @@ function AnimeCard(props) {
       `scroll:${location.key}`,
       String(window.scrollY)
     );
-
-    navigate(`/anime/${props.id}`);
   };
 
   return (
-    <div
+    <Link
+      to={`/anime/${props.id}`}
       onClick={handleAnimeClick}
-      className="group bg-gray-900 rounded-2xl overflow-hidden w-52 sm:w-56 cursor-pointer transition-all duration-500 ease-in-out hover:-translate-y-3 hover:scale-105 hover:shadow-2xl hover:shadow-blue-500/30"
+      className="block group bg-gray-900 rounded-2xl overflow-hidden w-52 sm:w-56 cursor-pointer transition-all duration-500 ease-in-out hover:-translate-y-3 hover:scale-105 hover:shadow-2xl hover:shadow-blue-500/30"
     >
       <img
         src={props.image}
@@ -44,7 +42,7 @@ function AnimeCard(props) {
           → View Details
         </div>
       </div>
-    </div>
+    </Link>
   );
 }
 
