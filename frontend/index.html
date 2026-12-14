@@ -1,13 +1,21 @@
-﻿<!doctype html>
+﻿
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+
     <meta name="google-site-verification" content="h7xpLv4eOr94hVTrW1viTBf3bKUx4jEvl_-ObxB0a8k" />
-    <link href="https://fonts.googleapis.com/css2?family=Pirata+One&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Metal+Mania&display=swap" rel="stylesheet" />
-    <link rel="icon" type="image/png" href="/logo/anivault-logo.png?v=2" />
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Pirata+One&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Metal+Mania&display=swap" rel="stylesheet" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/logo/anivault-logo.png?v=2" />
+
+    <!-- Primary SEO -->
     <title>AniVault - Discover, Explore and Track Anime</title>
 
     <meta name="description" content="Discover trending anime, explore genres, browse top-rated anime, manage your watchlist and track your anime journey with AniVault." />
@@ -16,12 +24,30 @@
 
     <link rel="canonical" href="https://anivault-beta.vercel.app/" />
 
+    <!-- Open Graph -->
     <meta property="og:title" content="AniVault - Discover, Explore and Track Anime" />
     <meta property="og:description" content="Discover anime, explore genres and manage your anime watchlist with AniVault." />
     <meta property="og:url" content="https://anivault-beta.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="AniVault" />
+    <meta property="og:image" content="https://anivault-beta.vercel.app/logo/anivault-logo.png" />
+
+    <!-- Website Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "@id": "https://anivault-beta.vercel.app/#website",
+        "name": "AniVault",
+        "alternateName": "AniVault Anime",
+        "url": "https://anivault-beta.vercel.app/",
+        "description": "Discover trending anime, explore genres, browse top-rated anime, manage your watchlist and track your anime journey with AniVault.",
+        "inLanguage": "en"
+      }
+    </script>
+
   </head>
+
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
